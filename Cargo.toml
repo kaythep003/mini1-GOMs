@@ -4,3 +4,8 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
+tokio = "1.53.1"
+reqwest = "0.13.5"
+scraper = "0.27.0"
+redis = { version = "0.27.0", features = ["tokio-comp"] }
+clap = { version = "4.6.7", features = ["derive"] }
