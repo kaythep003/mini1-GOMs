@@ -1,16 +1,24 @@
-use redis::AsyncCommands;
-#[tokio::main]
-async fn main() -> redis::RedisResult<()> {
-    // Connect to the Redis instance running via Docker on localhost
-    let client = redis::Client::open("redis://127.0.0.1:6379/")?;
-    let mut con = client.get_multiplexed_tokio_connection().await?;
+use std::{sync::Arc, time::Duration};
+use redis::aio::ConnectionManager;
+use tokio::sync::Semaphore;
 
-    // Set a key-value pair
-    let _: () = con.set("my_key", "Hello from Rust!").await?;
+#[derive(Clone)]
+pub struct Ctx {
+    pub redis: ConnectionManager,
+    pub http: reqwest::Client,
+    pub permits: Arc<Semaphore>,   
+}
 
-    // Read the value back
-    let value: String = con.get("my_key").await?;
-    println!("Value from Redis: {}", value);
+impl Ctx {
+    pub async fn new(redis_addr: &str) -> anyhow::Result<Self> {
+        let client = redis::Client::open(format!("redis://{redis_addr}"))?;
+        let redis = ConnectionManager::new(client).await?;
 
-    Ok(())
+        let http = reqwest::Client::builder()
+            .timeout(Duration::from_secs(30))
+            .user_agent("goms-crawler/1.0")
+            .build()?;
+
+        Ok(Self { redis, http, permits: Arc::new(Semaphore::new(10)) })
+    }
 }

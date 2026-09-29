@@ -1,6 +1,5 @@
 mod BFS;
-mod crawler;
-mod WebStats;
+mod cli;
 mod connection;
 
 use clap::Parser;
