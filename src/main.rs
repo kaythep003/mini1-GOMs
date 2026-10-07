@@ -1,10 +1,14 @@
 mod cli;
 mod connection;
+mod commands;
+mod fetch;
+mod node;
 
 use clap::Parser;
 use cli::{Cli, Command};
 use connection::Ctx;
 use std::time::Duration;
+
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
