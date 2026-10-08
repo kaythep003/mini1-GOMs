@@ -1,10 +1,15 @@
 # mini1 - Distributed Asynchronous Web Crawler
 
- `main.rs` 
+ `main.rs`   
+ 
  `cli.rs` -- Declare `node`, `submit`, `status`, and `stats` commands 
+ 
  `connection.rs`  -- Redis connection, HTTP client, and Semaphore cap requests  
+ 
  `commands.rs`-- The logic behind `submit`, `status`, and `stats`. Talks only through Redis. 
+ 
  `node.rs` -- claim a URL, crawled , record the result, queue newly found links, and detect when a job is finished. 
+ 
  `fetch.rs` --  decides whether a page is HTML, extracts links, counts words, and works out the file extension. 
 
 ### 1. Start Redis
@@ -57,10 +62,15 @@ docker exec crawl-redis redis-cli FLUSHALL
 
 ### Commands
  `crawl node`  -- Joins the cluster and crawls. Each node has at most 10 requests in flight
+ 
  `crawl node --concurrency <N>` can set the number of requests to that particular node from 1-10 (maximum)
+ 
  `crawl submit <url>...`  -- Creates one job per URL and prints each job ID 
+ 
  `crawl status <job>`  Prints a snapshot of progress.
+ 
  `crawl status -f <job>` --  Follows progress and exits when the job finishes
+ 
  `crawl stats <job>` -- Prints the final statistics of a finished job 
 
 ## How the nodes coordinate
