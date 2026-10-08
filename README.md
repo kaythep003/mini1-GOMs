@@ -37,15 +37,13 @@ or
 
 ```bash
 ./target/release/crawl submit https://example.org/docs/ https://example.org/blog/
-# job 7f3a9c21 https://example.org/docs/
-# job 91c2e0b4 https://example.org/blog/
 ```
 
 ### 5. Read the status
 
 ```bash
-./target/release/crawl status 7f3a9c21        # one snapshot
-./target/release/crawl status -f 7f3a9c21     # follow, like tail -f
+./target/release/crawl status 7f3a9c21        
+./target/release/crawl status -f 7f3a9c21   
 ```
 
 ### 6. Read the stats after the crawl finishes
