@@ -11,6 +11,10 @@ pub struct Ctx {
 
 impl Ctx {
     pub async fn new(redis_addr: &str) -> anyhow::Result<Self> {
+        Self::with_concurrency(redis_addr, 10).await
+    }
+
+    pub async fn with_concurrency(redis_addr: &str, max_in_flight: usize) -> anyhow::Result<Self> {
         let client = redis::Client::open(format!("redis://{redis_addr}"))?;
         let redis = ConnectionManager::new(client).await?;
 
@@ -19,6 +23,6 @@ impl Ctx {
             .user_agent("goms-crawler/1.0")
             .build()?;
 
-        Ok(Self { redis, http, permits: Arc::new(Semaphore::new(10)) })
+        Ok(Self { redis, http, permits: Arc::new(Semaphore::new(max_in_flight)) })
     }
 }

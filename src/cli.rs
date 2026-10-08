@@ -2,7 +2,10 @@ use clap::{Parser, Subcommand};
 
 #[derive(Subcommand, Debug)]
 pub enum Command {
-    Node,
+    Node {
+        #[arg(long, default_value_t = 10, value_parser = clap::value_parser!(u32).range(1..=10))]
+        concurrency: u32,
+    },
 
 
     Submit {

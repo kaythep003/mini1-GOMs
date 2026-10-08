@@ -1,12 +1,35 @@
 use std::time::Duration;
-
+use std::collections::HashMap;
 use redis::{aio::ConnectionManager, AsyncCommands};
 use sha2::{Digest, Sha256};
 use url::Url;
 
 use crate::connection::Ctx;
 
+#[derive(Debug, Clone, PartialEq)]
+pub struct WebStats {
+    // the total number of (unique) files found
+    pub num_files: usize,
+    // the total number of (unique) file extensions (.jpg is different from .jpeg)
+    pub num_exts: usize,
+    // the total number of files for each extension
+    pub ext_counts: HashMap<String, usize>,
+    // the total number of words in all HTML files combined
+    pub total_word_count: u64,
+}
 
+pub async fn load_stats(conn: &mut ConnectionManager, job: &str) -> anyhow::Result<WebStats> {
+    let num_files: Option<usize> = conn.hget(format!("job:{job}:stats"), "num_files").await?;
+    let words: Option<u64> = conn.hget(format!("job:{job}:stats"), "total_word_count").await?;
+    let ext_counts: HashMap<String, usize> = conn.hgetall(format!("job:{job}:exts")).await?;
+
+    Ok(WebStats {
+        num_files: num_files.unwrap_or(0),
+        num_exts: ext_counts.len(), // derived, so it can't disagree with ext_counts
+        ext_counts,
+        total_word_count: words.unwrap_or(0),
+    })
+}
 
 pub fn normalize(raw: &str) -> anyhow::Result<String> {
     let mut u = Url::parse(raw)?;
@@ -106,6 +129,7 @@ pub async fn status(redis_addr: &str, job: &str, follow: bool) -> anyhow::Result
 pub async fn stats(redis_addr: &str, job: &str) -> anyhow::Result<()> {
     let mut conn = Ctx::new(redis_addr).await?.redis;
 
+
     let state: Option<String> = conn.hget(format!("job:{job}:meta"), "state").await?;
     match state.as_deref() {
         None => anyhow::bail!("no such job: {job}"),
@@ -116,17 +140,37 @@ pub async fn stats(redis_addr: &str, job: &str) -> anyhow::Result<()> {
         }
     }
 
-    let files: Option<u64> = conn.hget(format!("job:{job}:stats"), "num_files").await?;
-    let words: Option<u64> = conn.hget(format!("job:{job}:stats"), "total_word_count").await?;
-    let mut exts: Vec<(String, u64)> = conn.hgetall(format!("job:{job}:exts")).await?;
-    exts.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0))); // biggest first, ties alphabetical
+    let s = load_stats(&mut conn, job).await?;
+
+    let mut exts: Vec<(&String, &usize)> = s.ext_counts.iter().collect();
+    exts.sort_by(|a, b| b.1.cmp(a.1).then(a.0.cmp(b.0)));
+
+
+    let name_w = exts
+        .iter()
+        .map(|(e, _)| e.len() + 1) // +1 for the leading '.'
+        .max()
+        .unwrap_or(0)
+        .max("extension".len());
+    let count_w = s.num_files.to_string().len().max("files".len());
 
     println!(
-        "files: {} extensions: {} words: {}",
-        files.unwrap_or(0), exts.len(), words.unwrap_or(0)
+        "files: {}   extensions: {}   words: {}",
+        s.num_files, s.num_exts, s.total_word_count
     );
-    let line: Vec<String> = exts.iter().map(|(e, c)| format!("{e} {c}")).collect();
-    println!("{}", line.join("  "));
+    println!();
+    println!("{:<name_w$}  {:>count_w$}", "extension", "files");
+    println!("{}  {}", "-".repeat(name_w), "-".repeat(count_w));
+    for (ext, count) in &exts {
+        println!("{:<name_w$}  {:>count_w$}", format!(".{ext}"), count);
+    }
+    println!("{}  {}", "-".repeat(name_w), "-".repeat(count_w));
+
+    let sum: usize = s.ext_counts.values().sum();
+    println!("{:<name_w$}  {:>count_w$}", "total", sum);
+    if sum != s.num_files {
+        eprintln!("warning: extension counts ({sum}) don't add up to files ({})", s.num_files);
+    }
     Ok(())
 }
 
