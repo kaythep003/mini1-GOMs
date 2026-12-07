@@ -3,6 +3,10 @@ name = "crawl"
 version = "0.1.0"
 edition = "2024"
 
+[[bin]]
+name = "crawl"
+path = "src/main.rs"
+
 [dependencies]
 tokio = { version = "1.53.1", features = ["full"] }
 reqwest = "0.13.5"
