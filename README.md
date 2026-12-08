@@ -25,31 +25,31 @@ cargo build --release
 ### 3. Start N nodes
 
 ```bash
-./target/release/crawl node
+./target/release/mini1 node
 ```
 or 
 
 ```bash
-./target/release/crawl --redis 192.168.1.5:6379 node
+./target/release/mini1 --redis 192.168.1.5:6379 node
 ```
 
 ### 4. Submit one or more URLs
 
 ```bash
-./target/release/crawl submit https://example.org/docs/ https://example.org/blog/
+./target/release/mini1 submit https://example.org/docs/ https://example.org/blog/
 ```
 
 ### 5. Read the status
 
 ```bash
-./target/release/crawl status 7f3a9c21        
-./target/release/crawl status -f 7f3a9c21   
+./target/release/mini1 status 7f3a9c21        
+./target/release/mini1 status -f 7f3a9c21   
 ```
 
 ### 6. Read the stats after the crawl finishes
 
 ```bash
-./target/release/crawl stats 7f3a9c21
+./target/release/mini1 stats 7f3a9c21
 ```
 
 ### 7. Resetting and re-crawling
@@ -59,17 +59,17 @@ docker exec crawl-redis redis-cli FLUSHALL
 ```
 
 ### Commands
- `crawl node`  -- Joins the cluster and crawls. Each node has at most 10 requests in flight
+ `node`  -- Joins the cluster and crawls. Each node has at most 10 requests in flight
  
- `crawl node --concurrency <N>` can set the number of requests to that particular node from 1-10 (maximum)
+ `node --concurrency <N>` can set the number of requests to that particular node from 1-10 (maximum)
  
- `crawl submit <url>...`  -- Creates one job per URL and prints each job ID 
+ `submit <url>...`  -- Creates one job per URL and prints each job ID 
  
- `crawl status <job>`  Prints a snapshot of progress.
+ `status <job>`  Prints a snapshot of progress.
  
- `crawl status -f <job>` --  Follows progress and exits when the job finishes
+ `status -f <job>` --  Follows progress and exits when the job finishes
  
- `crawl stats <job>` -- Prints the final statistics of a finished job 
+ `stats <job>` -- Prints the final statistics of a finished job 
 
 ## How the nodes coordinate
 
@@ -95,7 +95,7 @@ something changed, and exits once the job is done.
 `status` reads the job's state first and the counters after. The final stats
 are written before the job is marked done.
 
-`crawl stats` prints the final result if and only if the job is done 
+`stats` prints the final result if and only if the job is done 
 
 ## How the cluster knows a job is done
 The job has pending status to check whether it is finished or not
